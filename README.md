@@ -135,6 +135,10 @@ mesma multiplicidade para todos os modelos, o que dá um IC correto para a razã
 - **AP implementado localmente** (`scripts/ap_eval.py`), porque o `yolo val` só
   devolve mAP agregado. Use `--verify` no script 06 para comparar com o
   Ultralytics e `python tests/test_ap_eval.py` para checar o avaliador isolado.
+- **mAP é a média macro só sobre classes com anotação no conjunto avaliado**
+  (ex.: `train` não entra em `clean_test`). Classes ausentes do GT, ou ausentes
+  de uma reamostragem do bootstrap, ficam como `NaN` e são ignoradas na média —
+  em vez de entrarem como AP = 0.
 
 ## 7. GPU (CUDA)
 

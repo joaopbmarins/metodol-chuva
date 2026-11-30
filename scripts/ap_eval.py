@@ -122,7 +122,11 @@ class BootstrapEvaluator:
             self._data.append(packed)
 
     def per_class_ap(self, multiplicity: np.ndarray) -> np.ndarray:
-        """AP por classe em cada limiar de IoU -> array (n_limiares, n_classes)."""
+        """AP por classe em cada limiar de IoU -> array (n_limiares, n_classes).
+
+        Classes sem nenhuma anotacao no conjunto (ou na reamostragem) recebem
+        NaN e ficam de fora da media macro do mAP.
+        """
         mult = np.asarray(multiplicity, dtype=np.float64)
         if mult.shape != (self.n_img,):
             raise ValueError("multiplicity precisa ter uma entrada por imagem")
@@ -131,12 +135,14 @@ class BootstrapEvaluator:
 
         for ti, packed in enumerate(self._data):
             for c in range(self.n_classes):
+                total = float(gt_totals[c])
+                if total <= 0:
+                    # Classe sem exemplo (nesta reamostragem): fica NaN e e
+                    # ignorada pela media macro, mesmo que haja deteccoes.
+                    continue
                 img_idx, _conf, hits = packed[c]
                 if len(hits) == 0:
                     ap[ti, c] = 0.0
-                    continue
-                total = float(gt_totals[c])
-                if total <= 0:
                     continue
                 weights = mult[img_idx]
                 cum_tp = np.cumsum(hits * weights)

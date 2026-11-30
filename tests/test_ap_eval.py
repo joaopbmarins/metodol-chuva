@@ -99,19 +99,36 @@ def test_limiar_alto():
 
 def test_classe_sem_gt():
     # Classe 0 tem GT e deteccoes perfeitas (AP=1). Classe 1 nao tem GT nem
-    # deteccoes -> hits=[] -> ap[ti,1]=0.0 (nao NaN, pois len(hits)==0 cai em
-    # ap=0 sem GT total para normalizar).
+    # deteccoes -> NaN, ignorada na media macro (nao entra como 0.0).
     gt = [box(i * 20) for i in range(10)]
     ev = make(gt, [det(b) for b in gt])
     ap = ev.per_class_ap(np.ones(10))
-    # Classe 0: AP=1.0; Classe 1: 0.0 (sem GT e sem dets)
     assert abs(ap[0, 0] - 1.0) < 1e-9
-    assert ap[0, 1] == 0.0 or np.isnan(ap[0, 1])
+    assert np.isnan(ap[0, 1])
+    result = ev.summarize(np.ones(10))
+    assert abs(result["map50_95"] - 1.0) < 1e-9
+    assert abs(result["map50"] - 1.0) < 1e-9
+
+
+def test_classe_sem_gt_com_deteccoes():
+    # Classe 1 aparece so em predicoes (sem GT no teste): tambem deve ser
+    # ignorada, e nao contar como 0.0 no mAP.
+    gt = [box(i * 20) for i in range(10)]
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    dets = [det(b) for b in gt]
+    dets[0] = (
+        np.array([box(1000), box(0)], dtype=np.float32),
+        np.array([0.9, 0.9], dtype=np.float32),
+        np.array([1, 0], dtype=np.int64),
+    )
+    ev = BootstrapEvaluator(gt_list, dets, n_classes=2)
+    result = ev.summarize(np.ones(10))
+    assert abs(result["map50_95"] - 1.0) < 1e-9
+    assert abs(result["map50"] - 1.0) < 1e-9
 
 
 def test_bootstrap_reprodutivel():
     gt = [box(i * 20) for i in range(10)]
-    # n_classes=1: evita nan na classe 1 sem GT que faz nanmean retornar 0.5
     gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
     ev = BootstrapEvaluator(gt_list, [det(b) for b in gt], n_classes=1)
     mult = np.random.default_rng(0).multinomial(10, np.full(10, 0.1)).astype(float)
