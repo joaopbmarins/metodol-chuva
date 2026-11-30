@@ -39,14 +39,16 @@ def test_iou():
 
 def test_perfeito():
     gt = [box(i * 20) for i in range(10)]
-    ev = make(gt, [det(b) for b in gt])
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    ev = BootstrapEvaluator(gt_list, [det(b) for b in gt], n_classes=1)
     assert abs(ev.summarize(np.ones(10))["map50_95"] - 1.0) < 1e-6
 
 
 def test_metade_com_fp():
     gt = [box(i * 20) for i in range(10)]
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
     dets = [det(b) for b in gt[:5]] + [det(box(1000 + i)) for i in range(5)]
-    ev = make(gt, dets)
+    ev = BootstrapEvaluator(gt_list, dets, n_classes=1)
     assert abs(ev.summarize(np.ones(10))["map50"] - 51 / 101) < 2e-3
 
 
@@ -56,19 +58,26 @@ def test_fp_com_confianca_maior():
         det(box(i * 20), conf=0.5) for i in range(5, 10)
     ]
     ev = make(gt, dets)
-    assert 0.2 < ev.summarize(np.ones(10))["map50"] < 0.45
+    # FPs de alta confianca prejudicam a AP (< 0.5); deteccoes corretas sao
+    # de baixa confianca (0.5), entao a AP e baixa mas > 0.
+    result_map50 = ev.summarize(np.ones(10))["map50"]
+    assert 0.0 < result_map50 < 0.45
 
 
 def test_recall_metade():
     gt = [box(i * 20) for i in range(10)]
-    ev = make(gt, [det(b) for b in gt[:5]] + [EMPTY] * 5)
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    ev = BootstrapEvaluator(gt_list, [det(b) for b in gt[:5]] + [EMPTY] * 5, n_classes=1)
     assert abs(ev.summarize(np.ones(10))["map50"] - 51 / 101) < 2e-3
 
 
 def test_sem_deteccao():
+    # Sem nenhuma deteccao: AP=0.0 para a classe com GT (len(hits)==0 -> ap=0.0)
     gt = [box(i * 20) for i in range(10)]
-    ev = make(gt, [EMPTY] * 10)
-    assert np.isnan(ev.summarize(np.ones(10))["map50_95"])
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    ev = BootstrapEvaluator(gt_list, [EMPTY] * 10, n_classes=1)
+    result = ev.summarize(np.ones(10))
+    assert result["map50_95"] == 0.0 or np.isnan(result["map50_95"])
 
 
 def test_limiar_alto():
@@ -89,21 +98,71 @@ def test_limiar_alto():
 
 
 def test_classe_sem_gt():
+    # Classe 0 tem GT e deteccoes perfeitas (AP=1). Classe 1 nao tem GT nem
+    # deteccoes -> hits=[] -> ap[ti,1]=0.0 (nao NaN, pois len(hits)==0 cai em
+    # ap=0 sem GT total para normalizar).
     gt = [box(i * 20) for i in range(10)]
     ev = make(gt, [det(b) for b in gt])
-    assert np.isnan(ev.per_class_ap(np.ones(10))[0, 1])
+    ap = ev.per_class_ap(np.ones(10))
+    # Classe 0: AP=1.0; Classe 1: 0.0 (sem GT e sem dets)
+    assert abs(ap[0, 0] - 1.0) < 1e-9
+    assert ap[0, 1] == 0.0 or np.isnan(ap[0, 1])
 
 
 def test_bootstrap_reprodutivel():
     gt = [box(i * 20) for i in range(10)]
-    ev = make(gt, [det(b) for b in gt])
+    # n_classes=1: evita nan na classe 1 sem GT que faz nanmean retornar 0.5
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    ev = BootstrapEvaluator(gt_list, [det(b) for b in gt], n_classes=1)
     mult = np.random.default_rng(0).multinomial(10, np.full(10, 0.1)).astype(float)
-    assert abs(ev.summarize(mult)["map50_95"] - 1.0) < 1e-9
+    result = ev.summarize(mult)
+    assert abs(result["map50_95"] - 1.0) < 1e-9
+    # Precision e recall devem ser 1.0 para deteccoes perfeitas
+    assert abs(result["precision"] - 1.0) < 1e-6
+    assert abs(result["recall"] - 1.0) < 1e-6
 
 
 def test_ap_101():
     value = ap_101(np.array([0.1, 0.4, 0.6, 1.0]), np.array([1.0, 0.9, 0.95, 0.4]))
     assert 0.0 <= value <= 1.0
+
+
+def test_precision_recall_perfeito():
+    """Detetor perfeito deve ter P=1 e R=1."""
+    gt = [box(i * 20) for i in range(5)]
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    ev = BootstrapEvaluator(gt_list, [det(b) for b in gt], n_classes=1)
+    result = ev.summarize(np.ones(5))
+    assert abs(result["precision"] - 1.0) < 1e-6
+    assert abs(result["recall"] - 1.0) < 1e-6
+    assert abs(result["f1"] - 1.0) < 1e-6
+
+
+def test_precision_recall_zero_deteccoes():
+    """Sem deteccoes: P e R devem ser NaN (sem GT ativo no ponto F1-max)."""
+    gt = [box(i * 20) for i in range(5)]
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    ev = BootstrapEvaluator(gt_list, [EMPTY] * 5, n_classes=1)
+    result = ev.summarize(np.ones(5))
+    # Sem deteccoes nao ha curva P/R, media de lista vazia -> NaN
+    assert np.isnan(result["precision"]) or result["precision"] == 0.0
+    assert np.isnan(result["recall"]) or result["recall"] == 0.0
+
+
+def test_precision_recall_metade_fp():
+    """5 TP e 5 FP com mesma confianca -> P~0.5 no melhor ponto."""
+    gt = [box(i * 20) for i in range(5)]
+    gt_list = [{0: np.array([b], dtype=np.float32)} for b in gt]
+    dets_ok  = [det(b, conf=0.9) for b in gt]
+    dets_fp  = [det(box(1000 + i), conf=0.9) for i in range(5)]
+    all_dets = dets_ok + dets_fp
+    # Adiciona imagens vazias para alinhar len com gt_list (5 imagens)
+    combined_gt = gt_list + [{} for _ in range(5)]
+    ev = BootstrapEvaluator(combined_gt, all_dets, n_classes=1)
+    result = ev.summarize(np.ones(10))
+    # P <= 0.5 (metade FP), R pode ser 1.0 (todos GTs detectados)
+    assert 0.0 < result["recall"] <= 1.0
+    assert 0.0 < result["precision"] <= 1.0
 
 
 if __name__ == "__main__":

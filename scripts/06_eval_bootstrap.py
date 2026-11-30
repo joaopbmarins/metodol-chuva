@@ -402,7 +402,7 @@ def main() -> int:
     metric_rows = []
     for model in evaluators:
         for set_name in evaluators[model]:
-            for metric in ("map50_95", "map50"):
+            for metric in ("map50_95", "map50", "precision", "recall", "f1"):
                 values = [entry[metric] for entry in boot[model][set_name]]
                 low, high = ci(values)
                 metric_rows.append(
@@ -411,6 +411,36 @@ def main() -> int:
                         "set": set_name,
                         "metric": metric,
                         "value": point[model][set_name][metric],
+                        "ci_low": low,
+                        "ci_high": high,
+                    }
+                )
+
+    # Delta vs baseline (diferenca pareada com IC bootstrap)
+    _baseline = "baseline"
+    for model in evaluators:
+        if model == _baseline:
+            continue
+        for set_name in evaluators[model]:
+            if set_name not in evaluators.get(_baseline, {}):
+                continue
+            for metric in ("map50_95", "map50"):
+                point_val = (
+                    point[model][set_name][metric]
+                    - point[_baseline][set_name][metric]
+                )
+                delta_series = [
+                    boot[model][set_name][i][metric]
+                    - boot[_baseline][set_name][i][metric]
+                    for i in range(n_boot)
+                ]
+                low, high = ci(delta_series)
+                metric_rows.append(
+                    {
+                        "model": model,
+                        "set": set_name,
+                        "metric": f"delta_{metric}_vs_baseline",
+                        "value": point_val,
                         "ci_low": low,
                         "ci_high": high,
                     }
@@ -539,14 +569,20 @@ def main() -> int:
     # Resumo no terminal
     logger.info("=" * 70)
     for row in table_rows:
+        p = point[row["model"]][row["set"]]["precision"]
+        r = point[row["model"]][row["set"]]["recall"]
+        f1 = point[row["model"]][row["set"]]["f1"]
         logger.info(
-            "%-28s %-10s mAP50-95=%.4f [%.4f; %.4f]  mAP50=%.4f",
+            "%-28s %-10s mAP50-95=%.4f [%.4f; %.4f]  mAP50=%.4f  P=%.4f  R=%.4f  F1=%.4f",
             LABEL[row["model"]],
             row["set"],
             row["map50_95"],
             row["map50_95_lo"],
             row["map50_95_hi"],
             row["map50"],
+            p,
+            r,
+            f1,
         )
     for row in fraction_rows:
         logger.info(

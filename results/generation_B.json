@@ -1,7 +1,7 @@
 {
   "method": "B",
-  "images": 2000,
-  "skipped": 0,
+  "images": 0,
+  "skipped": 2000,
   "seed": 1337,
   "batch": 8,
   "params": {

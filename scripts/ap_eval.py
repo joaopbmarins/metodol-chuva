@@ -147,9 +147,56 @@ class BootstrapEvaluator:
                 ap[ti, c] = ap_101(recall, precision)
         return ap
 
+    def precision_recall_at_max_f1(self, multiplicity: np.ndarray) -> dict:
+        """P, R e F1 no ponto de maximo F1 (IoU=0.50, macro sobre classes).
+
+        Calcula a curva precisao x revocacao a IoU=0.50 para cada classe
+        e encontra o limiar de confianca que maximiza o F1 por classe.
+        A metrica final e a media macro dessas maximas (mesma convencao do mAP).
+
+        Returns
+        -------
+        dict com chaves ``precision``, ``recall`` e ``f1``.
+        """
+        mult = np.asarray(multiplicity, dtype=np.float64)
+        gt_totals = mult @ self.n_gt  # (n_classes,)
+        packed_at50 = self._data[0]   # indice 0 = IoU 0.50
+
+        best_p: list[float] = []
+        best_r: list[float] = []
+
+        for c in range(self.n_classes):
+            total = float(gt_totals[c])
+            if total <= 0:
+                continue
+            img_idx, confs, hits = packed_at50[c]
+            if len(confs) == 0:
+                best_p.append(0.0)
+                best_r.append(0.0)
+                continue
+            weights = mult[img_idx]
+            cum_tp = np.cumsum(hits.astype(np.float64) * weights)
+            cum_all = np.cumsum(weights)
+            cum_fp = cum_all - cum_tp
+            P = cum_tp / np.maximum(cum_tp + cum_fp, 1e-12)
+            R = cum_tp / total
+            f1 = 2.0 * P * R / np.maximum(P + R, 1e-12)
+            idx = int(np.argmax(f1))
+            best_p.append(float(P[idx]))
+            best_r.append(float(R[idx]))
+
+        if not best_p:
+            return {"precision": float("nan"), "recall": float("nan"), "f1": float("nan")}
+
+        p_macro = float(np.mean(best_p))
+        r_macro = float(np.mean(best_r))
+        f1_macro = 2.0 * p_macro * r_macro / max(p_macro + r_macro, 1e-12)
+        return {"precision": p_macro, "recall": r_macro, "f1": f1_macro}
+
     def summarize(self, multiplicity: np.ndarray) -> dict:
-        """mAP50-95, mAP50 e AP por classe para uma reamostragem."""
+        """mAP50-95, mAP50, AP por classe, precisao, revocacao e F1 para uma reamostragem."""
         ap = self.per_class_ap(multiplicity)
+        prf = self.precision_recall_at_max_f1(multiplicity)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=RuntimeWarning)
             map50_95 = float(np.nanmean(ap))
@@ -159,6 +206,9 @@ class BootstrapEvaluator:
             "map50_95": map50_95,
             "map50": map50,
             "per_class": per_class,
+            "precision": prf["precision"],
+            "recall": prf["recall"],
+            "f1": prf["f1"],
         }
 
     @staticmethod
