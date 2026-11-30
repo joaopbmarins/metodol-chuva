@@ -247,7 +247,9 @@ def safe_ratio(numerator: float, denominator: float) -> float:
     return float(numerator / denominator)
 
 
-def verify_against_ultralytics(cfg: dict, models, sets, point: dict, logger) -> None:
+def verify_against_ultralytics(
+    cfg: dict, models, sets, point: dict, logger, device=None
+) -> None:
     """Compara o mAP calculado aqui com o ``yolo val`` do Ultralytics.
 
     Serve para validar o avaliador local: se as duas implementacoes concordarem,
@@ -328,6 +330,25 @@ def main() -> int:
         gt_by_set[set_name] = load_gt(dataset_dir / "labels", names, n_classes, image_size)
         logger.info("%s: %d imagens", set_name, len(names))
 
+    # Base comum: classes com pelo menos uma anotacao em TODOS os conjuntos
+    # avaliados. A media macro por conjunto usa as classes anotadas em cada
+    # conjunto (convencao do AP por classe), o que deixa o numero de classes
+    # diferente entre eles; a base comum permite comparar limpo x chuva sobre
+    # as mesmas classes.
+    common_mask = np.ones(n_classes, dtype=bool)
+    for set_name in args.sets:
+        totals = np.zeros(n_classes, dtype=np.float64)
+        for g in gt_by_set[set_name]:
+            for cls, boxes in g.items():
+                totals[int(cls)] += len(boxes)
+        common_mask &= totals > 0
+    common_classes = [classes[i] for i in range(n_classes) if common_mask[i]]
+    logger.info(
+        "Base comum: %d classes (%s)",
+        len(common_classes),
+        ", ".join(common_classes) or "nenhuma",
+    )
+
     # Predicoes + avaliadores
     evaluators: dict[str, dict[str, BootstrapEvaluator]] = {}
     point: dict[str, dict[str, dict]] = {}
@@ -368,7 +389,9 @@ def main() -> int:
         raise SystemExit("O baseline em rain_test e obrigatorio para calcular a fracao recuperada.")
 
     if args.verify:
-        verify_against_ultralytics(cfg, args.models, args.sets, point, logger)
+        verify_against_ultralytics(
+            cfg, args.models, args.sets, point, logger, device=args.device
+        )
 
     # Bootstrap pareado: a mesma reamostragem para todos os modelos em cada conjunto.
     logger.info("Bootstrap com %d reamostragens", n_boot)
@@ -446,6 +469,105 @@ def main() -> int:
                     }
                 )
 
+    # ------------------------------------------------------------------ #
+    # Base comum (classes anotadas nos dois conjuntos) e queda limpo->chuva
+    # ------------------------------------------------------------------ #
+    def _nanmean(values) -> float:
+        array = np.asarray(values, dtype=np.float64)
+        if array.size == 0 or np.all(np.isnan(array)):
+            return float("nan")
+        return float(np.nanmean(array))
+
+    # rotulo -> ("metrica agregada do summarize", chave) ou ("AP por classe", chave)
+    ACCESS = {
+        "map50_95": ("agg", "map50_95"),
+        "map50": ("agg", "map50"),
+        "map50_95_common9": ("pc", "per_class"),
+        "map50_common9": ("pc", "per_class50"),
+    }
+
+    def series_for(model: str, set_name: str, label: str) -> tuple[float, list[float]]:
+        """Valor pontual e serie bootstrap de uma metrica (comum ou nao)."""
+        kind, key = ACCESS[label]
+        if kind == "agg":
+            point_val = float(point[model][set_name][key])
+            series = [float(entry[key]) for entry in boot[model][set_name]]
+        else:
+            point_val = _nanmean(point[model][set_name][key][common_mask])
+            series = [
+                _nanmean(entry[key][common_mask]) for entry in boot[model][set_name]
+            ]
+        return point_val, series
+
+    def series_or_nan(model: str, set_name: str, label: str) -> tuple[float, list[float]]:
+        if model in evaluators and set_name in evaluators[model]:
+            return series_for(model, set_name, label)
+        return float("nan"), [float("nan")] * n_boot
+
+    # Valores na base comum, por modelo e conjunto
+    for model in evaluators:
+        for set_name in evaluators[model]:
+            for label in ("map50_95_common9", "map50_common9"):
+                value, series = series_for(model, set_name, label)
+                low, high = ci(series)
+                metric_rows.append(
+                    {
+                        "model": model,
+                        "set": set_name,
+                        "metric": label,
+                        "value": value,
+                        "ci_low": low,
+                        "ci_high": high,
+                    }
+                )
+
+    # Delta vs baseline na base comum (pareado: mesma reamostragem)
+    for model in evaluators:
+        if model == _baseline:
+            continue
+        for set_name in evaluators[model]:
+            if set_name not in evaluators.get(_baseline, {}):
+                continue
+            for label in ("map50_95_common9", "map50_common9"):
+                value, series = series_for(model, set_name, label)
+                base_value, base_series = series_for(_baseline, set_name, label)
+                delta_series = [v - b for v, b in zip(series, base_series)]
+                low, high = ci(delta_series)
+                metric_rows.append(
+                    {
+                        "model": model,
+                        "set": set_name,
+                        "metric": f"delta_{label}_vs_baseline",
+                        "value": value - base_value,
+                        "ci_low": low,
+                        "ci_high": high,
+                    }
+                )
+
+    # Queda chuva - limpo: os dois conjuntos tem imagens diferentes, entao as
+    # reamostragens sao independentes entre eles (mesmo protocolo de bootstrap,
+    # draws distintos por conjunto dentro de cada iteracao).
+    both_sets = all(s in names_by_set for s in ("rain_test", "clean_test"))
+    if both_sets:
+        for model in evaluators:
+            if not all(s in evaluators[model] for s in ("rain_test", "clean_test")):
+                continue
+            for label in ACCESS:
+                rain_val, rain_series = series_for(model, "rain_test", label)
+                clean_val, clean_series = series_for(model, "clean_test", label)
+                drop_series = [r - c for r, c in zip(rain_series, clean_series)]
+                low, high = ci(drop_series)
+                metric_rows.append(
+                    {
+                        "model": model,
+                        "set": "rain-clean",
+                        "metric": f"drop_{label}",
+                        "value": rain_val - clean_val,
+                        "ci_low": low,
+                        "ci_high": high,
+                    }
+                )
+
     # Fracao recuperada
     def get(model: str, set_name: str, key: str, index: int | None = None) -> float:
         if index is None:
@@ -479,6 +601,30 @@ def main() -> int:
 
         queda_lo, queda_hi = ci(queda_series)
         real_lo, real_hi = ci(real_series)
+
+        # Mesmas contas restritas a base comum (classes anotadas nos dois
+        # conjuntos), para comparar limpo x chuva sobre as mesmas classes.
+        c_limpo, c_limpo_s = series_or_nan(
+            "baseline", "clean_test", "map50_95_common9"
+        )
+        c_chuva, c_chuva_s = series_or_nan(
+            "baseline", "rain_test", "map50_95_common9"
+        )
+        c_real, c_real_s = series_or_nan("upper", "rain_test", "map50_95_common9")
+        c_method, c_method_s = series_or_nan(model, "rain_test", "map50_95_common9")
+
+        f_queda_c = safe_ratio(c_method - c_chuva, c_limpo - c_chuva)
+        f_real_c = safe_ratio(c_method - c_chuva, c_real - c_chuva)
+        queda_c_series = [
+            safe_ratio(m - c, l - c)
+            for m, c, l in zip(c_method_s, c_chuva_s, c_limpo_s)
+        ]
+        real_c_series = [
+            safe_ratio(m - c, r - c) for m, c, r in zip(c_method_s, c_chuva_s, c_real_s)
+        ]
+        queda_c_lo, queda_c_hi = ci(queda_c_series)
+        real_c_lo, real_c_hi = ci(real_c_series)
+
         fraction_rows.append(
             {
                 "model": model,
@@ -488,6 +634,12 @@ def main() -> int:
                 "f_real": f_real,
                 "f_real_lo": real_lo,
                 "f_real_hi": real_hi,
+                "f_queda_common9": f_queda_c,
+                "f_queda_common9_lo": queda_c_lo,
+                "f_queda_common9_hi": queda_c_hi,
+                "f_real_common9": f_real_c,
+                "f_real_common9_lo": real_c_lo,
+                "f_real_common9_hi": real_c_hi,
             }
         )
 
@@ -559,6 +711,7 @@ def main() -> int:
         "bootstrap_seed": boot_seed,
         "models": list(evaluators),
         "sets": args.sets,
+        "common_classes": common_classes,
         "images": {name: len(names) for name, names in names_by_set.items()},
         "metrics": metric_rows,
         "fraction": fraction_rows,

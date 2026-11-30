@@ -212,6 +212,9 @@ class BootstrapEvaluator:
             "map50_95": map50_95,
             "map50": map50,
             "per_class": per_class,
+            # AP por classe no limiar 0.50 (mesma convencao NaN de per_class):
+            # permite recompor o mAP50 sobre qualquer subconjunto de classes.
+            "per_class50": ap[0].copy(),
             "precision": prf["precision"],
             "recall": prf["recall"],
             "f1": prf["f1"],
