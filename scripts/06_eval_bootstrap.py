@@ -52,6 +52,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sets", nargs="+", default=list(SETS), choices=list(SETS))
     parser.add_argument("--limit", type=int, default=0, help="usar so N imagens por conjunto (teste rapido)")
     parser.add_argument("--force", action="store_true", help="ignorar o cache de predicoes")
+    parser.add_argument(
+        "--checkpoint",
+        default="best",
+        choices=("best", "last"),
+        help="checkpoint avaliado (o cache de predicoes e por checkpoint)",
+    )
     parser.add_argument("--verify", action="store_true", help="comparar o mAP local com o yolo val")
     parser.add_argument("--device", default=None)
     parser.add_argument("--batch", type=int, default=None, help="batch de inferencia (sobrescreve config)")
@@ -248,7 +254,7 @@ def safe_ratio(numerator: float, denominator: float) -> float:
 
 
 def verify_against_ultralytics(
-    cfg: dict, models, sets, point: dict, logger, device=None
+    cfg: dict, models, sets, point: dict, logger, device=None, checkpoint: str = "best"
 ) -> None:
     """Compara o mAP calculado aqui com o ``yolo val`` do Ultralytics.
 
@@ -258,7 +264,7 @@ def verify_against_ultralytics(
     from ultralytics import YOLO
 
     for model in models:
-        weights = cfg["paths"]["runs_dir"] / model / "weights" / "best.pt"
+        weights = cfg["paths"]["runs_dir"] / model / "weights" / f"{checkpoint}.pt"
         if not weights.exists() or model not in point:
             continue
         for set_name in sets:
@@ -353,14 +359,17 @@ def main() -> int:
     evaluators: dict[str, dict[str, BootstrapEvaluator]] = {}
     point: dict[str, dict[str, dict]] = {}
     for model in args.models:
-        weights = cfg["paths"]["runs_dir"] / model / "weights" / "best.pt"
+        weights = cfg["paths"]["runs_dir"] / model / "weights" / f"{args.checkpoint}.pt"
         if not weights.exists():
             logger.warning("Checkpoint ausente para %s (%s); modelo ignorado", model, weights)
             continue
         evaluators[model] = {}
         point[model] = {}
         for set_name in args.sets:
-            cache = preds_dir / f"{model}__{set_name}.npz"
+            # O nome do cache leva o checkpoint apenas quando nao e "best",
+            # para manter validos os caches ja gerados pela rodada principal.
+            ckpt_tag = "" if args.checkpoint == "best" else f"__{args.checkpoint}"
+            cache = preds_dir / f"{model}__{set_name}{ckpt_tag}.npz"
             boxes, conf, cls, img = predict_set(
                 weights,
                 names_by_set[set_name],
@@ -390,7 +399,13 @@ def main() -> int:
 
     if args.verify:
         verify_against_ultralytics(
-            cfg, args.models, args.sets, point, logger, device=args.device
+            cfg,
+            args.models,
+            args.sets,
+            point,
+            logger,
+            device=args.device,
+            checkpoint=args.checkpoint,
         )
 
     # Bootstrap pareado: a mesma reamostragem para todos os modelos em cada conjunto.
