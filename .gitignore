@@ -1,0 +1,64 @@
+# =====================================================================
+# .gitignore — experimento (chuva sintética 2D vs. modulada por profundidade)
+# Repositório versiona apenas o código e os resultados tabulares.
+# =====================================================================
+
+# --- Python ---------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# --- Ambientes virtuais ---------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+
+# --- Jupyter --------------------------------------------------------
+.ipynb_checkpoints/
+
+# --- Dados e artefatos grandes (reproduzíveis pelos scripts) --------
+data/
+runs/
+results/preds/
+results/samples/
+results/training/
+
+# --- Pesos de modelos -----------------------------------------------
+*.pt
+*.pth
+*.onnx
+*.engine
+*.torchscript
+
+# --- Arquivos compactados -------------------------------------------
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# --- Logs e temporários ---------------------------------------------
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# --- Configurações locais / segredos --------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Sistema operacional e editores ---------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.code-workspace

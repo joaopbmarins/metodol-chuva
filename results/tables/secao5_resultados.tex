@@ -1,0 +1,18 @@
+% Gerado por 06_eval_bootstrap.py
+% Requer \usepackage{booktabs} (a classe acmart ja carrega).
+\begin{table}[t]
+  \centering
+  \caption{Desempenho do YOLOv8 em chuva real (split de valida\c{c}\~ao do BDD100K).
+    Intervalos de confian\c{c}a de 95\% obtidos por bootstrap sobre as imagens.}
+  \label{tab:resultados}
+  \begin{tabular}{lcc}
+    \toprule
+    Modelo & mAP\textsubscript{50-95} [IC 95\%] & mAP\textsubscript{50} \\
+    \midrule
+    Baseline (treino limpo) & 0,1957 [0,180; 0,222] & 0,3599 \\
+    Método A (chuva 2D) & 0,1697 [0,160; 0,194] & 0,3215 \\
+    Método B (chuva com profundidade) & 0,1693 [0,157; 0,194] & 0,3213 \\
+    Limite superior (chuva real) & 0,1645 [0,156; 0,198] & 0,3075 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

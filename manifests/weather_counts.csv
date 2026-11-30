@@ -1,0 +1,15 @@
+split,weather,images,with_det_labels
+train,clear,37412,37412
+train,overcast,8784,8784
+train,undefined,8134,8134
+train,snowy,5571,5571
+train,rainy,5083,5083
+train,partly cloudy,4886,4886
+train,foggy,130,130
+val,clear,5346,5346
+val,overcast,1239,1239
+val,undefined,1157,1157
+val,snowy,769,769
+val,rainy,738,738
+val,partly cloudy,738,738
+val,foggy,13,13

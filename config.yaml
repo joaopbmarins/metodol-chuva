@@ -1,0 +1,73 @@
+# Configuracao do experimento: chuva sintetica (2D vs modulada por profundidade)
+# Todos os caminhos relativos sao resolvidos a partir da pasta experimento/.
+
+paths:
+  bdd_root: data/bdd100k      # raiz do BDD100K baixado (pode ser absoluto)
+  labels_root: data/labels    # release 2018: labels/100k/{split}/<uuid>.json
+  data_dir: data              # conjuntos montados (imagens + rotulos)
+  work_dir: data/work         # artefatos intermediarios (rotulos YOLO)
+  manifests_dir: manifests    # listas de imagens por split e clima
+  runs_dir: runs              # saida do Ultralytics
+  results_dir: results        # metricas, tabelas, figuras
+
+dataset:
+  image_size: [1280, 720]
+  classes:
+    - pedestrian
+    - rider
+    - car
+    - truck
+    - bus
+    - train
+    - motorcycle
+    - bicycle
+    - traffic light
+    - traffic sign
+  clean_weather: ["clear", "partly cloudy"]
+  rain_weather: ["rainy"]
+  n_train: 2000
+  val_fraction: 0.10
+  n_test: 650   # val tem 738 imagens rainy; deixa margem para exclusoes
+  split_seed: 2026
+  exclude_test: data/exclude_test.txt   # opcional, um nome de imagem por linha
+
+rain:
+  seed: 1337
+  intensities: [400, 900, 1500]   # leve / moderada / forte
+  angle_deg: [-15.0, 15.0]
+  angle_jitter: 3.0
+  length_px: [15.0, 60.0]
+  thickness_px: [1.0, 2.0]
+  opacity: [0.2, 0.6]
+  color: [200, 200, 200]
+  motion_blur: 7
+  max_length_px: 110.0
+  jpeg_quality: 92
+  depth:
+    model: depth-anything/Depth-Anything-V2-Small-hf
+    orientation: larger_is_near   # confirmar com --depth-check
+    device: null                  # null = auto (GPU se houver); 0 = primeira GPU
+    batch: 8                      # imagens por forward (aumente se houver VRAM)
+    percentile_low: 2.0
+    percentile_high: 98.0
+    scale_min: 0.3
+    scale_max: 1.0
+
+train:
+  weights: yolov8s.pt
+  imgsz: 640
+  epochs: 60
+  patience: 15
+  batch: 16
+  seed: 0
+  workers: 4
+  device: null          # null = automatico; 0 = primeira GPU
+
+eval:
+  conf: 0.001
+  iou: 0.7
+  batch: 16
+  max_det: 100
+  imgsz: 640
+  bootstrap: 500
+  bootstrap_seed: 7

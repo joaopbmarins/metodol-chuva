@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "clean_train": 2000,
+    "clean_val": 200,
+    "rain_train": 2000,
+    "rain_test": 650,
+    "clean_test": 650
+  },
+  "n_train": 2000,
+  "n_holdout": 200,
+  "n_test": 650,
+  "excluded": 0,
+  "seed": 2026
+}

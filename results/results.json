@@ -1,0 +1,168 @@
+{
+  "n_bootstrap": 500,
+  "bootstrap_seed": 7,
+  "models": [
+    "baseline",
+    "methodA",
+    "methodB",
+    "upper"
+  ],
+  "sets": [
+    "rain_test",
+    "clean_test"
+  ],
+  "images": {
+    "rain_test": 650,
+    "clean_test": 650
+  },
+  "metrics": [
+    {
+      "model": "baseline",
+      "set": "rain_test",
+      "metric": "map50_95",
+      "value": 0.19570372577597578,
+      "ci_low": 0.1801918369211561,
+      "ci_high": 0.22191991878395848
+    },
+    {
+      "model": "baseline",
+      "set": "rain_test",
+      "metric": "map50",
+      "value": 0.35989614138783654,
+      "ci_low": 0.3324479070711163,
+      "ci_high": 0.39538162649925285
+    },
+    {
+      "model": "baseline",
+      "set": "clean_test",
+      "metric": "map50_95",
+      "value": 0.22760635460915993,
+      "ci_low": 0.20312898255769982,
+      "ci_high": 0.25793709954115
+    },
+    {
+      "model": "baseline",
+      "set": "clean_test",
+      "metric": "map50",
+      "value": 0.42038491331423317,
+      "ci_low": 0.37286786348463935,
+      "ci_high": 0.47357270413932656
+    },
+    {
+      "model": "methodA",
+      "set": "rain_test",
+      "metric": "map50_95",
+      "value": 0.1696791879598332,
+      "ci_low": 0.15967977068051767,
+      "ci_high": 0.19417638768372938
+    },
+    {
+      "model": "methodA",
+      "set": "rain_test",
+      "metric": "map50",
+      "value": 0.3215205874175991,
+      "ci_low": 0.30390539140936523,
+      "ci_high": 0.3571438499206406
+    },
+    {
+      "model": "methodA",
+      "set": "clean_test",
+      "metric": "map50_95",
+      "value": 0.20741756685580748,
+      "ci_low": 0.18493782086443938,
+      "ci_high": 0.23292219305734616
+    },
+    {
+      "model": "methodA",
+      "set": "clean_test",
+      "metric": "map50",
+      "value": 0.39165312070153013,
+      "ci_low": 0.35022553931512246,
+      "ci_high": 0.43495881804548053
+    },
+    {
+      "model": "methodB",
+      "set": "rain_test",
+      "metric": "map50_95",
+      "value": 0.16927873721720837,
+      "ci_low": 0.15688012601837908,
+      "ci_high": 0.19360515045368817
+    },
+    {
+      "model": "methodB",
+      "set": "rain_test",
+      "metric": "map50",
+      "value": 0.32128381304346526,
+      "ci_low": 0.29940769168651593,
+      "ci_high": 0.35616021027828404
+    },
+    {
+      "model": "methodB",
+      "set": "clean_test",
+      "metric": "map50_95",
+      "value": 0.19408992298769315,
+      "ci_low": 0.1747045541932959,
+      "ci_high": 0.2225857192890171
+    },
+    {
+      "model": "methodB",
+      "set": "clean_test",
+      "metric": "map50",
+      "value": 0.35805987581167487,
+      "ci_low": 0.3266465079295081,
+      "ci_high": 0.401185042330632
+    },
+    {
+      "model": "upper",
+      "set": "rain_test",
+      "metric": "map50_95",
+      "value": 0.16452634714025327,
+      "ci_low": 0.15561805397149703,
+      "ci_high": 0.19840191939066795
+    },
+    {
+      "model": "upper",
+      "set": "rain_test",
+      "metric": "map50",
+      "value": 0.3075413424445687,
+      "ci_low": 0.29214112819680327,
+      "ci_high": 0.3701805252468237
+    },
+    {
+      "model": "upper",
+      "set": "clean_test",
+      "metric": "map50_95",
+      "value": 0.1859924850480834,
+      "ci_low": 0.16647841470539915,
+      "ci_high": 0.21119102344290738
+    },
+    {
+      "model": "upper",
+      "set": "clean_test",
+      "metric": "map50",
+      "value": 0.346141833372172,
+      "ci_low": 0.31295929413172785,
+      "ci_high": 0.39035024848804484
+    }
+  ],
+  "fraction": [
+    {
+      "model": "methodA",
+      "f_queda": -0.815749007776834,
+      "f_queda_lo": -7.631195530034016,
+      "f_queda_hi": 12.331792999857036,
+      "f_real": 0.8347250139344337,
+      "f_real_lo": 0.2860238020295644,
+      "f_real_hi": 4.3929270703046805
+    },
+    {
+      "model": "methodB",
+      "f_queda": -0.8283012881772592,
+      "f_queda_lo": -7.406303020005207,
+      "f_queda_hi": 14.097857842836465,
+      "f_real": 0.8475692862930465,
+      "f_real_lo": 0.347788682543575,
+      "f_real_hi": 4.816628768962621
+    }
+  ]
+}

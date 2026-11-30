@@ -1,0 +1,13 @@
+# Dependencias do experimento.
+# Instale com: pip install -r requirements.txt
+#
+# Em Colab/Kaggle o torch e o ultralytics ja vem instalados; instale apenas
+# transformers, opencv-python e PyYAML se for o caso.
+torch>=2.2
+torchvision>=0.17
+ultralytics>=8.2
+transformers>=4.45
+opencv-python-headless>=4.9   # headless evita depender de libGL em servidor Ubuntu
+numpy>=1.26
+PyYAML>=6.0
+Pillow>=10.0
