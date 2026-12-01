@@ -583,6 +583,29 @@ def main() -> int:
                     }
                 )
 
+    # Diferenca pareada entre os dois metodos sinteticos (B - A). A e B sao
+    # avaliados nas mesmas imagens, entao a mesma multiplicidade e aplicada aos
+    # dois modelos dentro de cada reamostragem.
+    if "methodA" in evaluators and "methodB" in evaluators:
+        for set_name in evaluators["methodA"]:
+            if set_name not in evaluators["methodB"]:
+                continue
+            for label in ACCESS:
+                a_val, a_series = series_for("methodA", set_name, label)
+                b_val, b_series = series_for("methodB", set_name, label)
+                diff_series = [b - a for b, a in zip(b_series, a_series)]
+                low, high = ci(diff_series)
+                metric_rows.append(
+                    {
+                        "model": "methodB-methodA",
+                        "set": set_name,
+                        "metric": f"delta_{label}_B_minus_A",
+                        "value": b_val - a_val,
+                        "ci_low": low,
+                        "ci_high": high,
+                    }
+                )
+
     # Fracao recuperada
     def get(model: str, set_name: str, key: str, index: int | None = None) -> float:
         if index is None:

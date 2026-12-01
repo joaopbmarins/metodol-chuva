@@ -794,6 +794,70 @@
       "value": 0.0036571818583846505,
       "ci_low": -0.04910338202735903,
       "ci_high": 0.05917283789228833
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "rain_test",
+      "metric": "delta_map50_95_B_minus_A",
+      "value": 0.013599751626639706,
+      "ci_low": 0.00335604448129919,
+      "ci_high": 0.024485682197165775
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "rain_test",
+      "metric": "delta_map50_B_minus_A",
+      "value": 0.026154108365616435,
+      "ci_low": 0.007553493837426102,
+      "ci_high": 0.04543823392984694
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "rain_test",
+      "metric": "delta_map50_95_common9_B_minus_A",
+      "value": 0.015110835140710821,
+      "ci_low": 0.003496024161655594,
+      "ci_high": 0.026262958511940663
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "rain_test",
+      "metric": "delta_map50_common9_B_minus_A",
+      "value": 0.029060120406240453,
+      "ci_low": 0.00814058669487989,
+      "ci_high": 0.048776548636099606
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "clean_test",
+      "metric": "delta_map50_95_B_minus_A",
+      "value": -0.001066584033785789,
+      "ci_low": -0.013238656737030468,
+      "ci_high": 0.017274833975386972
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "clean_test",
+      "metric": "delta_map50_B_minus_A",
+      "value": 0.003509245506673808,
+      "ci_low": -0.02023401265654949,
+      "ci_high": 0.034557366704146365
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "clean_test",
+      "metric": "delta_map50_95_common9_B_minus_A",
+      "value": -0.0010665840337858168,
+      "ci_low": -0.013238656737030426,
+      "ci_high": 0.017274833975387
+    },
+    {
+      "model": "methodB-methodA",
+      "set": "clean_test",
+      "metric": "delta_map50_common9_B_minus_A",
+      "value": 0.0035092455066738637,
+      "ci_low": -0.02023401265654949,
+      "ci_high": 0.03455736670414634
     }
   ],
   "fraction": [
