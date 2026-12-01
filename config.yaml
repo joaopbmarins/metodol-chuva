@@ -7,8 +7,8 @@ paths:
   data_dir: data              # conjuntos montados (imagens + rotulos)
   work_dir: data/work         # artefatos intermediarios (rotulos YOLO)
   manifests_dir: manifests    # listas de imagens por split e clima
-  runs_dir: runs              # saida do Ultralytics
-  results_dir: results        # metricas, tabelas, figuras
+  runs_dir: runs_fixed40      # saida do Ultralytics (Fase D: epocas fixas)
+  results_dir: results_fixed40  # metricas, tabelas, figuras (Fase D)
 
 dataset:
   image_size: [1280, 720]
@@ -56,8 +56,8 @@ rain:
 train:
   weights: yolov8s.pt
   imgsz: 640
-  epochs: 60
-  patience: 15
+  epochs: 40
+  patience: 0        # 0 desabilita a parada antecipada: todos rodam 40 epocas
   batch: 16
   seed: 0
   workers: 4

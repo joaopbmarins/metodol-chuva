@@ -28,6 +28,10 @@ runs/
 results/preds/
 results/samples/
 results/training/
+runs_fixed40/
+results_fixed40/preds/
+results_fixed40/samples/
+results_fixed40/training/
 
 # --- Pesos de modelos -----------------------------------------------
 *.pt
